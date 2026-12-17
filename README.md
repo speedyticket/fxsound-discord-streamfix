@@ -1,71 +1,52 @@
 # StreamFix
 
-**Clean streams. Unchanged sound.**
+When you share your entire screen in Discord with FxSound enabled, viewers may hear the game twice or hear their own voices echo back. StreamFix removes the extra copy from the stream. You still hear everything through FxSound, including voice chat.
 
-[Download StreamFix.exe](https://github.com/speedyticket/fxsound-discord-streamfix/releases/latest/download/StreamFix.exe) · [Release notes and SHA-256](https://github.com/speedyticket/fxsound-discord-streamfix/releases/latest) · [Русский](README.ru.md)
+**[Download StreamFix.exe for Windows x64](https://github.com/speedyticket/fxsound-discord-streamfix/releases/latest/download/StreamFix.exe)** · [Русский](README.ru.md)
 
-When you share your entire screen with sound in Discord, viewers may hear each app twice and hear their own voices coming back through the stream. StreamFix keeps FxSound processing your local audio, including voice chat, while Discord shares the original app audio.
+- Runs from a single EXE in the system tray.
+- Lets you share audio from new apps without configuring each one.
+- Reapplies the fix when Discord or FxSound restarts.
 
-One portable Windows x64 executable. No installer, extra virtual audio device or per-app routing. New apps follow Discord’s normal full-screen capture rules.
+## Getting started
 
-## Quick start
+The EXE is **unsigned**. To verify it, run `Get-FileHash .\StreamFix.exe -Algorithm SHA256` in PowerShell and compare the result with [StreamFix.exe.sha256](https://github.com/speedyticket/fxsound-discord-streamfix/releases/latest/download/StreamFix.exe.sha256).
 
-1. Save **StreamFix.exe** in a folder where you can leave it. The executable is **unsigned**. To verify the download, compare the output of `Get-FileHash .\StreamFix.exe -Algorithm SHA256` in PowerShell with the checksum on the release page.
-2. Start FxSound and Discord as usual. Run StreamFix as the same Windows user without elevation. Applying the fix briefly restarts FxSound, so do this before a call.
-3. Open the waveform icon in the notification area. Check for **Active** and the intended Discord client. If the icon is hidden, open the tray overflow.
-4. Share your **entire screen** with sound enabled. Ask a viewer to check for duplicate audio and voice echo. **Active** confirms process placement. Only a listener can confirm the transmitted mix.
+1. Open FxSound and Discord, then run StreamFix without admin rights. It briefly restarts FxSound, so start it before your call.
+2. Click the waveform icon in the tray. Check for **Active** and the right Discord client.
+3. Share your **entire screen** with sound on.
 
-To run automatically at sign-in, select **Start with Windows** in the tray menu. It is off by default. Turn it off before moving the EXE, then turn it back on from the new location.
+![StreamFix tray menu showing Active for Discord Phoenix](docs/tray-menu.png)
 
-## Tray menu
+Select **Start with Windows** to run at sign-in. If both clients are open, choose one in the tray. StreamFix defaults to Phoenix.
 
-| Item | What it does |
-| --- | --- |
-| StreamFix, status and client | Shows the version, current state and selected Discord client. |
-| Enable / Disable | Applies the fix or returns FxSound to normal operation. |
-| Use Phoenix / Use Classic | Appears when both clients are running. Phoenix is the initial preference. Only one client can be protected at a time. |
-| Start with Windows | Toggles startup for the current Windows user. |
-| Diagnostics | Shows process IDs and versions, with the option to open the local log. |
-| Exit | Restores normal FxSound operation and closes StreamFix. |
+## Why the echo happens
 
-## How it works
+Discord can exclude its own audio and still capture your friends’ voices. FxSound plays a second, slightly delayed mix of everything you hear. That mix includes both the game and the call.
 
-FxSound reads audio from its virtual playback device, processes the mix and plays it on your physical device. A full-screen capture that excludes Discord can still pick up FxSound’s output. This adds a delayed copy of application audio and brings other participants’ voices back into the stream.
+StreamFix starts FxSound as a child of Discord’s media process. When Discord asks Windows to [exclude its process tree from audio capture](https://learn.microsoft.com/en-us/windows/win32/api/audioclientactivationparams/ns-audioclientactivationparams-audioclient_process_loopback_params), the processed mix drops out too. The original app audio stays in the stream.
 
-StreamFix identifies the Discord media process and checks the executable signatures and login context. It starts the installed FxSound executable with that process as its parent using the [Windows process creation API](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute). When Discord excludes its own [process tree from loopback capture](https://learn.microsoft.com/en-us/windows/win32/api/audioclientactivationparams/ns-audioclientactivationparams-audioclient_process_loopback_params), Windows also excludes the processed copy.
+StreamFix doesn’t capture or process audio, install drivers or inject DLLs. A second process can restore FxSound if the tray app crashes. Use **Exit** instead of killing both processes.
 
-StreamFix is not an equalizer. It never captures or processes audio, changes audio device settings, installs drivers, injects DLLs or modifies either application. It has no telemetry. A second instance of the same EXE waits for the controller to disconnect so it can restore FxSound after a crash.
+## Compatibility
 
-## Compatibility and limits
+Tested on Windows 11 x64 (build 26300) with FxSound 1.2.16.0.
 
-| Environment | Evidence |
-| --- | --- |
-| Windows 11 x64, build 26300 · FxSound 1.2.16.0 · Discord Phoenix 2.0.101652 | A listener confirmed the fix in a real full-screen share. |
-| Discord Classic 1.0.9274 | Local loopback tests verified the filtering mechanism. A viewer has yet to confirm the live stream. |
+- **Phoenix 2.0.101652** — a viewer confirmed the fix during a live share.
+- **Classic 1.0.9274** — tested with local loopback capture only, without a viewer.
 
-- Other versions may work. Changes to Discord’s capture method, process layout or child-process policy can interfere. A future client update may require a StreamFix update.
-- Applying, switching or removing the fix can briefly interrupt playback. Disable StreamFix before intentionally closing FxSound. Otherwise it may restart FxSound.
-- StreamFix watches for process exits and checks for new clients periodically. If an attachment fails, it limits retries. Check **Diagnostics**, resolve the cause and toggle **Disable** then **Enable**.
-- If both StreamFix processes are forcibly terminated, automatic recovery cannot be guaranteed. Start FxSound normally if needed.
+Discord updates can change how capture works. If the fix stops working, check **Diagnostics**. Choose **Disable** before closing FxSound yourself, or StreamFix may restart it.
 
-**Measured idle use.** Across both processes on the test PC, a 65-second sample of the original working build averaged 0.024% of one logical CPU, 4.18 MiB of private committed memory and 23.66 MiB of combined working set. These measurements predate the final recovery changes. The two memory figures overlap.
+## Idle performance
 
-## Disable or uninstall
+Both processes averaged **0.024% of one logical CPU**, **4.18 MiB** of private memory and a **23.66 MiB** combined working set. The 65-second test used a build from before the final recovery changes.
 
-For temporary use, select **Disable**. To remove StreamFix, uncheck **Start with Windows**, select **Exit**, wait for FxSound to resume and delete the EXE. Optional leftovers are the local logs in `%LOCALAPPDATA%\StreamFix` and preferences in `HKEY_CURRENT_USER\Software\StreamFix`.
+## Uninstall
 
-## Build and test
+Uncheck **Start with Windows**, select **Exit**, wait for FxSound to resume and delete the EXE. You can also remove the logs in `%LOCALAPPDATA%\StreamFix` and settings in `HKCU\Software\StreamFix`.
 
-Install Visual Studio 2022 or newer with **Desktop development with C++**, the x64 MSVC toolset and a Windows SDK. From the repository root in PowerShell, run the following command.
+## Build
 
-```powershell
-.\release.cmd
-```
+Run `.\release.cmd` with Visual Studio 2022 or newer, MSVC x64 and the Windows SDK installed. The EXE and checksum go to `dist\`. Run `.\tests\lab.ps1` in PowerShell 7 for isolated recovery tests.
 
-The build produces `dist\StreamFix.exe` and `dist\StreamFix.exe.sha256`. The C++ runtime is linked statically.
-
-Run `.\tests\lab.ps1` in a non-elevated PowerShell 7 desktop session to exercise process recovery with isolated test executables. The lab substitutes fixture names, paths and identity checks in a generated test copy. It does not exercise production signature verification or measure Discord audio. GitHub Actions builds the x64 EXE, checks its checksum and compiles the fixtures.
-
-[MIT License](LICENSE) · [Changelog](CHANGELOG.md)
-
-StreamFix is an independent project with no affiliation with or endorsement from Discord or FxSound.
+[MIT](LICENSE) · [Changelog](CHANGELOG.md) · Independent project, unaffiliated with Discord or FxSound.
