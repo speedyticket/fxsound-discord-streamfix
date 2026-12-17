@@ -1,0 +1,33 @@
+# Generated files and local experiments
+/build/
+/dist/
+/release/
+/local-prototypes/
+*.exe
+*.dll
+*.obj
+*.res
+*.pdb
+*.ilk
+*.lib
+*.exp
+*.log
+*.etl
+*.dmp
+*.tmp
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+
+# Local tooling and credentials
+.codex/
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12

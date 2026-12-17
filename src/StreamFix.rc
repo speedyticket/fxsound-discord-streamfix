@@ -1,0 +1,24 @@
+#include <winver.h>
+#include "version.h"
+1 VERSIONINFO
+FILEVERSION SF_NUMBERS
+PRODUCTVERSION SF_NUMBERS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904B0"
+  BEGIN
+   VALUE "FileDescription", "StreamFix"
+   VALUE "FileVersion", SF_VERSION
+   VALUE "OriginalFilename", "StreamFix.exe"
+   VALUE "ProductName", "StreamFix"
+   VALUE "ProductVersion", SF_VERSION
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x409, 1200
+ END
+END
