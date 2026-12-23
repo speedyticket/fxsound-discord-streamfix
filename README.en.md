@@ -2,9 +2,11 @@
 
 # StreamFix
 
-When you share your entire screen in Discord with FxSound enabled, viewers may hear the game twice or hear their own voices echo back. StreamFix removes the extra copy from the stream. You still hear everything through FxSound, including voice chat.
+When you share your entire screen in Discord with FxSound enabled, viewers may hear the game twice and their own voices echo back. StreamFix removes the echo from the stream while you keep hearing the game and voice chat through FxSound.
 
 **[Download StreamFix.exe for Windows x64](https://github.com/speedyticket/fxsound-discord-streamfix/releases/latest/download/StreamFix.exe)**
+
+![StreamFix tray menu showing Active for Discord Phoenix](docs/tray-menu.png)
 
 - Runs from a single EXE in the system tray.
 - Lets you share audio from new apps without configuring each one.
@@ -18,13 +20,11 @@ The EXE is **unsigned**. To verify it, run `Get-FileHash .\StreamFix.exe -Algori
 2. Click the waveform icon in the tray. Check for **Active** and the right Discord client.
 3. Share your **entire screen** with sound on.
 
-![StreamFix tray menu showing Active for Discord Phoenix](docs/tray-menu.png)
-
 Select **Start with Windows** to run at sign-in. If both clients are open, choose one in the tray. StreamFix defaults to Phoenix.
 
 ## Why the echo happens
 
-Discord can exclude its own audio and still capture your friends’ voices. FxSound plays a second, slightly delayed mix of everything you hear. That mix includes both the game and the call.
+FxSound plays a slightly delayed mix of the game and the call. Discord can capture that mix even when it excludes its own audio from the stream.
 
 StreamFix starts FxSound as a child of Discord’s media process. When Discord asks Windows to [exclude its process tree from audio capture](https://learn.microsoft.com/en-us/windows/win32/api/audioclientactivationparams/ns-audioclientactivationparams-audioclient_process_loopback_params), the processed mix drops out too. The original app audio stays in the stream.
 
@@ -38,10 +38,6 @@ Tested on Windows 11 x64 (build 26300) with FxSound 1.2.16.0.
 - **Classic 1.0.9274** — tested with local loopback capture only, without a viewer.
 
 Discord updates can change how capture works. If the fix stops working, check **Diagnostics**. Choose **Disable** before closing FxSound yourself, or StreamFix may restart it.
-
-## Idle performance
-
-Both processes averaged **0.024% of one logical CPU**, **4.18 MiB** of private memory and a **23.66 MiB** combined working set. The 65-second test used a build from before the final recovery changes.
 
 ## Uninstall
 
