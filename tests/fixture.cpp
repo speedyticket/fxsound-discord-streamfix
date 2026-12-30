@@ -9,20 +9,34 @@ int wmain(int argc, wchar_t** argv) {
         auto hwnd=FindWindowW(argv[2],L"StreamFix");
         return hwnd && PostMessageW(hwnd,WM_COMMAND,_wtoi(argv[3]),0) ? 0 : 1;
     }
-    if (mode==L"media" || mode==L"job") {
-        if (mode==L"job") {
-            HANDLE job=CreateJobObject(nullptr,nullptr);
-            JOBOBJECT_EXTENDED_LIMIT_INFORMATION config{};
-            config.BasicLimitInformation.LimitFlags=JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-            if (!job || !SetInformationJobObject(job,JobObjectExtendedLimitInformation,&config,sizeof(config))
-                     || !AssignProcessToJobObject(job,GetCurrentProcess())) return 5;
-        }
+    if (mode==L"media") {
         Sleep(240000);
         return 0;
     }
     auto file=std::wstring(2048,L'\0');
     file.resize(GetModuleFileNameW(nullptr,file.data(),2048));
     auto dir=file.substr(0,file.find_last_of(L'\\'));
+    if (mode==L"job") {
+        HANDLE job=CreateJobObject(nullptr,nullptr);
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION config{};
+        config.BasicLimitInformation.LimitFlags=JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        if (!job || !SetInformationJobObject(job,JobObjectExtendedLimitInformation,&config,sizeof(config))
+                 || !AssignProcessToJobObject(job,GetCurrentProcess())) return 5;
+        // Simulate split Phoenix and one media process restart inside the same job.
+        auto engine=dir+L"\\SFTestMedia.exe";
+        for (int attempt=0;attempt<2;++attempt) {
+            STARTUPINFOW si{sizeof(si)};
+            PROCESS_INFORMATION pi{};
+            wchar_t args[]=L"SFTestMedia.exe media";
+            if (!CreateProcessW(engine.c_str(),args,nullptr,nullptr,FALSE,CREATE_NO_WINDOW,
+                                nullptr,nullptr,&si,&pi)) return 6;
+            CloseHandle(pi.hThread);
+            DWORD result=WaitForSingleObject(pi.hProcess,240000);
+            CloseHandle(pi.hProcess);
+            if (result!=WAIT_OBJECT_0) return 7;
+        }
+        return 0;
+    }
     if (GetFileAttributesW((dir+L"\\fail.once").c_str())!=INVALID_FILE_ATTRIBUTES) {
         DeleteFileW((dir+L"\\fail.once").c_str());
         return 4;

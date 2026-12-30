@@ -3,9 +3,12 @@ $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot)
 $lab=(New-Item -ItemType Directory -Force .\build\lab).FullName
 $cpp=Get-Content .\src\StreamFix.cpp -Raw -Encoding utf8
-$cpp=$cpp.Replace('L"FxSound.exe"','L"SFTestAudio.exe"').Replace('L"Discord.exe"','L"SFTestPhoenix.exe"').Replace('L"discord_media.exe"','L"SFTestClassic.exe"')
+$cpp=$cpp.Replace('L"FxSound.exe"','L"SFTestAudio.exe"').Replace('L"Discord.exe"','L"SFTestPhoenix.exe"').Replace('L"discord_media.exe"','L"SFTestMedia.exe"')
+$cpp=$cpp.Replace('!helper && _wcsicmp(e.szExeFile,','!helper && _wcsicmp(e.szExeFile,L"SFTestClassic.exe") && _wcsicmp(e.szExeFile,')
+$cpp=$cpp.Replace('!_wcsicmp(base.c_str(),L"SFTestPhoenix.exe")','!_wcsicmp(base.c_str(),L"SFTestPhoenix.exe") || !_wcsicmp(base.c_str(),L"SFTestClassic.exe")')
+$cpp=$cpp.Replace('bool ph=loaded','bool ph=helper || loaded')
 $cpp=$cpp.Replace('L"discord_media_core.dll"','L"SFTestPhoenix.exe"').Replace('L"discord_voice.node"','L"SFTestClassic.exe"')
-$cpp=$cpp.Replace('helper || !loaded','!loaded').Replace('StreamFix.Controller.1','StreamFix.Lab.Mutex').Replace('StreamFix.Tray.1','StreamFix.Lab.Tray')
+$cpp=$cpp.Replace('StreamFix.Controller.1','StreamFix.Lab.Mutex').Replace('StreamFix.Tray.1','StreamFix.Lab.Tray')
 $cpp=$cpp.Replace('L"Software\\StreamFix"','L"Software\\StreamFixLab"').Replace('L"\\StreamFix"','L"\\StreamFixLab"')
 $cpp=$cpp.Replace('L"StreamFix",RRF_RT_REG_SZ','L"StreamFixLab",RRF_RT_REG_SZ').Replace('runKey,L"StreamFix"','runKey,L"StreamFixLab"')
 $cpp=$cpp.Replace('Software\\Microsoft\\Windows\\CurrentVersion\\Run','Software\\StreamFixLab\\Startup')
@@ -50,7 +53,8 @@ function Send-TestMenu([int]$id) {
     & "$lab\fixture.exe" command StreamFix.Lab.Tray $id
     if($LASTEXITCODE){throw 'Menu command failed'}
 }
-if ((Find-Fixtures SFTestTray) -or (Find-Fixtures SFTestAudio)) {throw 'Previous test still running'}
+$fixtures='SFTestTray','SFTestPhoenix','SFTestMedia','SFTestClassic','SFTestAudio'
+foreach($name in $fixtures) {if (Find-Fixtures $name) {throw 'Previous test still running'}}
 try {
     $host1=Start-Fixture SFTestPhoenix job
     $audio=Start-Fixture SFTestAudio
@@ -66,7 +70,17 @@ try {
     if (!$unready.WaitForExit(5000)) {throw 'Failed to close unready test'}
     Write-Host 'PASS helper not ready, original audio preserved'
     $tray=Start-Fixture SFTestTray
-    Wait-Audio "/$($host1.Id)$" 'initial attach'
+    $media=Find-Fixtures SFTestMedia
+    if ($media.Parent.Id -ne $host1.Id) {throw 'Missing Phoenix media child'}
+    Wait-Audio "/$($host1.Id)$" 'split Phoenix attaches to main process'
+    $attached=Get-AudioState
+    $media.Kill()
+    if (!$media.WaitForExit(3000)) {throw 'Media did not exit'}
+    Start-Sleep -Milliseconds 500
+    $replacement=Find-Fixtures SFTestMedia
+    if ($replacement.Parent.Id -ne $host1.Id) {throw 'Missing replacement media child'}
+    Send-TestMenu 105
+    Wait-Audio "^$attached$" 'media restart preserves audio PID' 5
     $second=Start-Fixture SFTestTray
     if (!$second.WaitForExit(3000) -or $second.ExitCode) {throw 'Duplicate instance'}
     Write-Host 'PASS duplicate'
@@ -133,7 +147,7 @@ try {
     Write-Host 'PASS controller crash'
 } finally {
     Get-Content "$env:LOCALAPPDATA\StreamFixLab\StreamFix.log" -Tail 5 -ErrorAction SilentlyContinue
-    foreach($name in 'SFTestTray','SFTestPhoenix','SFTestClassic','SFTestAudio'){
+    foreach($name in $fixtures){
         Find-Fixtures $name | ForEach-Object {if(!$_.HasExited){$_.Kill()}}
     }
 }

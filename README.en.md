@@ -26,7 +26,7 @@ Select **Start with Windows** to run at sign-in. If both clients are open, choos
 
 FxSound plays a slightly delayed mix of the game and the call. Discord can capture that mix even when it excludes its own audio from the stream.
 
-StreamFix starts FxSound as a child of Discord’s media process. When Discord asks Windows to [exclude its process tree from audio capture](https://learn.microsoft.com/en-us/windows/win32/api/audioclientactivationparams/ns-audioclientactivationparams-audioclient_process_loopback_params), the processed mix drops out too. The original app audio stays in the stream.
+StreamFix starts FxSound as a child of Discord. When Phoenix runs audio in a separate `discord_media.exe` process, FxSound and that process share the same parent. When Discord asks Windows to [exclude its process tree from audio capture](https://learn.microsoft.com/en-us/windows/win32/api/audioclientactivationparams/ns-audioclientactivationparams-audioclient_process_loopback_params), the processed mix drops out too. The original app audio stays in the stream.
 
 StreamFix doesn’t capture or process audio, install drivers or inject DLLs. A second process can restore FxSound if the tray app crashes. Use **Exit** instead of killing both processes.
 
@@ -35,6 +35,7 @@ StreamFix doesn’t capture or process audio, install drivers or inject DLLs. A 
 Tested on Windows 11 x64 (build 26300) with FxSound 1.2.16.0.
 
 - **Phoenix 2.0.101652** — a viewer confirmed the fix during a live share.
+- **Phoenix 2.0.102170** — requires StreamFix 1.0.1 or later. A viewer confirmed the echo was gone. App audio was verified locally.
 - **Classic 1.0.9274** — tested with local loopback capture only, without a viewer.
 
 Discord updates can change how capture works. If the fix stops working, check **Diagnostics**. Choose **Disable** before closing FxSound yourself, or StreamFix may restart it.

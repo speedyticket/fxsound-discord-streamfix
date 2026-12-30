@@ -204,7 +204,14 @@ struct Apps {
                 if (isFx) throw std::runtime_error("FxSound unavailable");
                 continue;
             }
-            Process p{id,e.th32ParentProcessID,pathOf(h.get()),creation(h.get())};
+            Process p;
+            try {
+                p={id,e.th32ParentProcessID,pathOf(h.get()),creation(h.get())};
+            } catch (const std::runtime_error&) {
+                // Discord may exit between the snapshot and QueryFullProcessImageName.
+                if (!isFx && !alive(h.get())) continue;
+                throw;
+            }
             if (isFx) {
                 require(!fx,"Multiple FxSound processes");
                 fx=p;
@@ -212,8 +219,13 @@ struct Apps {
                 bool ph=loaded(id,L"discord_media_core.dll");
                 if (!ph && (helper || !loaded(id,L"discord_voice.node"))) { pending=true; continue; }
                 auto& slot=ph ? phoenix : classic;
-                // Prefer a separate engine if present. Avoid switching during an update.
-                if (!slot || (ph && helper)) slot=p;
+                // On split Phoenix, group FxSound beside discord_media.exe. On
+                // this Windows build the root capture still hears grandchildren.
+                // Resolve the pair in either enumeration order and retain the
+                // standalone engine fallback when no matching host is loaded.
+                if (!slot || (ph && !helper && slot.childOf(p) &&
+                              !_wcsicmp(directory(slot.path).c_str(),directory(p.path).c_str())))
+                    slot=p;
             }
         } while (Process32NextW(snapshot.get(),&e));
     }

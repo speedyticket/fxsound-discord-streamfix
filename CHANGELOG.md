@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.1](https://github.com/speedyticket/fxsound-discord-streamfix/releases/tag/v1.0.1)
+
+- Fix duplicate audio and voice echo when Discord Phoenix runs audio in a separate `discord_media.exe` process.
+- Skip Discord processes that exit during detection so a restart can proceed without a retry delay.
+
 ## [1.0.0](https://github.com/speedyticket/fxsound-discord-streamfix/releases/tag/v1.0.0)
 
 First public release for Windows x64.
